@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="cookie">
+<meta name="description" content="cookie - Flappy Disk Mechanics with ASCII Art Cat">
+<title>cookie</title>
+<link rel="manifest" data-manifest='{"name":"cookie","short_name":"cookie","start_url":".","display":"standalone","background_color":"#0d0d0d","theme_color":"#c9962b","icons":[{"src":"data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐱</text></svg>","sizes":"any","type":"image/svg+xml"}]}'>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐱</text></svg>">
+<title>cookie</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --gold: #c9962b;
+    --gold-light: #ffd700;
+    --gold-dark: #9a7020;
+    --orange: #ff7a1f;
+    --bg: #0d0d0d;
+    --fg: #e8e8e8;
+    --muted: #9aa39a;
+    --card: #1a1a1a;
+    --border: #2a2a2a;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f5f0; --fg: #1a1a1a; --muted: #6a6a5a; --card: #fffef7; --border: #ddd; }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Courier New', 'Monaco', 'Consolas', monospace;
+    font-size: 14px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 9 / 16;
+    max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    box-shadow: 
+      0 0 40px rgba(201, 150, 43, 0.3),
+      inset 0 0 40px rgba(201, 150, 43, 0.05),
+      0 20px 60px rgba(0,0,0,0.5);
+    background: #0d0d0d;
+    border-radius: 12px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  
+  /* HUD */
+  #hud {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px;
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-shadow: 0 0 4px var(--orange);
+    color: var(--gold-light);
+    z-index: 10;
+    pointer-events: none;
+    font-family: inherit;
+  }
+  .stat { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .stat-label { color: var(--muted); font-weight: 400; }
+  .stat-value { color: var(--gold-light); }
+  #level-name { text-align: center; color: var(--orange); text-shadow: 0 0 8px var(--orange); font-size: 10px; letter-spacing: 1px; }
+  
+  /* Screens */
+  .screen {
+    position: absolute; inset: 0;
+    background: rgba(13,13,13,0.98);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    z-index: 20; padding: 20px; text-align: center;
+    overflow-y: auto;
+  }
+  .screen.hidden { display: none; }
+  h1 { font-size: clamp(1.8rem, 8vw, 2.5rem); margin-bottom: 8px; background: linear-gradient(90deg, var(--orange), var(--gold-light), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 20px var(--orange); line-height: 1.1; }
+  .subtitle { color: var(--muted); margin-bottom: 20px; font-size: clamp(0.9rem, 3vw, 1.1rem); max-width: 90%; }
+  .cat-ascii { font-size: clamp(0.55rem, 2vw, 0.7rem); line-height: 1.05; color: var(--orange); margin: 16px 0; white-space: pre; font-family: monospace; overflow-x: auto; }
+  .btn {
+    appearance: none; border: none;
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    padding: 14px 36px;
+    font-size: clamp(1rem, 3.5vw, 1.2rem);
+    font-family: inherit;
+    color: #0d0d0d;
+    font-weight: 800;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 6px 24px rgba(201,150,43,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    touch-action: manipulation;
+    min-height: 48px;
+    min-width: 200px;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+  .controls { margin-top: 16px; color: var(--muted); font-size: clamp(0.75rem, 2.5vw, 0.9rem); }
+  .controls kbd { background: var(--card); border: 1px solid var(--gold); padding: 2px 8px; border-radius: 4px; margin: 0 2px; color: var(--gold-light); font-family: inherit; font-size: 0.85em; }
+  
+  #level-transition {
+    position: absolute; inset: 0;
+    background: rgba(13,13,13,0.98);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    z-index: 15; opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  #level-transition.visible { opacity: 1; pointer-events: auto; }
+  #level-transition h2 { font-size: clamp(2rem, 10vw, 3rem); color: var(--orange); text-shadow: 0 0 20px var(--orange); margin-bottom: 8px; }
+  #level-transition p { color: var(--muted); font-size: clamp(1rem, 4vw, 1.2rem); }
+  
+  #game-over, #level-complete, #settings-screen, #level-select {
+    background: rgba(13,13,13,0.98);
+  }
+  .score-display { font-size: clamp(1.5rem, 8vw, 2.5rem); color: var(--gold-light); text-shadow: 0 0 15px var(--orange); margin: 16px 0; }
+  .level-info { color: var(--gold); margin: 12px 0; font-size: clamp(0.95rem, 3vw, 1.1rem); }
+  .btn-secondary { background: linear-gradient(135deg, #2a2a2a, #1a1a1a); color: var(--gold-light); border: 1px solid var(--gold); box-shadow: 0 4px 16px rgba(201,150,43,0.2); }
+  .btn-secondary:active { transform: scale(0.96); }
+  .screen-content { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 360px; }
+  
+  /* Level Select */
+  .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 320px; }
+  .level-card {
+    aspect-ratio: 1;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    touch-action: manipulation;
+  }
+  .level-card:active { transform: scale(0.95); }
+  .level-card.unlocked { border-color: var(--gold); }
+  .level-card.completed { border-color: #4adc7a; background: rgba(74,220,122,0.1); }
+  .level-card.locked { opacity: 0.4; pointer-events: none; }
+  .level-card .level-num { font-size: 1.5rem; font-weight: 800; color: var(--gold-light); }
+  .level-card .level-name { font-size: 0.6rem; color: var(--muted); text-align: center; margin-top: 4px; line-height: 1.1; }
+  .level-card .level-best { font-size: 0.65rem; color: var(--gold); margin-top: 2px; }
+  
+  /* Settings */
+  .settings-list { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; }
+  .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); }
+  .setting-label { display: flex; flex-direction: column; gap: 2px; }
+  .setting-name { color: var(--fg); font-weight: 600; }
+  .setting-desc { font-size: 0.75rem; color: var(--muted); }
+  .toggle { position: relative; width: 52px; height: 28px; background: var(--border); border-radius: 14px; border: 2px solid var(--border); cursor: pointer; transition: all 0.2s; }
+  .toggle.active { background: var(--gold); border-color: var(--gold); }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: var(--fg); border-radius: 12px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+  .toggle.active::after { transform: translateX(24px); }
+  .toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  
+  /* Share Modal */
+  #share-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  #share-modal.visible { opacity: 1; pointer-events: auto; }
+  .share-box { background: var(--card); border: 2px solid var(--gold); border-radius: 12px; padding: 24px; max-width: 90vw; width: 360px; text-align: center; }
+  .share-box h3 { color: var(--gold-light); margin-bottom: 12px; }
+  .share-url { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.8rem; color: var(--muted); word-break: break-all; margin: 12px 0; font-family: monospace; }
+  .share-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  
+  /* Tutorial Overlay */
+  #tutorial { position: absolute; inset: 0; background: rgba(13,13,13,0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 30; padding: 20px; }
+  #tutorial.hidden { display: none; }
+  .tutorial-step { display: none; text-align: center; max-width: 320px; }
+  .tutorial-step.active { display: flex; flex-direction: column; align-items: center; gap: 16px; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .tutorial-visual { font-size: 2rem; color: var(--orange); margin: 16px 0; }
+  .tutorial-dots { display: flex; gap: 6px; margin-top: 24px; }
+  .tutorial-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.2s; }
+  .tutorial-dot.active { background: var(--gold); transform: scale(1.2); }
+  
+  /* Performance */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  @media (max-width: 480px) {
+    #game-wrapper { border-radius: 0; border-left: none; border-right: none; max-height: 100vh; height: 100vh; }
+    .cat-ascii { font-size: 0.5rem; }
+    .level-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .level-card .level-name { font-size: 0.55rem; }
+  }
+  /* Landscape mobile */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #game-wrapper { max-height: 100vh; }
+    .screen { padding: 12px; }
+    h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    .subtitle { margin-bottom: 12px; }
+    .cat-ascii { margin: 8px 0; font-size: 0.45rem; }
+    .btn { padding: 10px 28px; font-size: 1rem; min-height: 44px; }
+    .controls { margin-top: 10px; }
+    #hud { padding: 4px 8px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrapper">
+  <canvas id="game-canvas"></canvas>
+  
+  <!-- HUD -->
+  <div id="hud">
+    <div>
+      <span class="stat"><span class="stat-label">LV</span><span class="stat-value" id="hud-level">1</span></span>
+      <span class="stat"><span class="stat-label">♥</span><span class="stat-value" id="hud-lives">3</span></span>
+      <span class="stat"><span class="stat-label">★</span><span class="stat-value" id="hud-score">0</span></span>
+    </div>
+    <div id="level-name">cookie</div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-screen" class="screen">
+    <div class="screen-content">
+      <h1>cookie</h1>
+      <div class="subtitle">Flappy Disk ASCII Adventure</div>
+      <div class="cat-ascii" id="start-cat"></div>
+      <p class="subtitle">Flappy Disk Mechanics • 9 ASCII Levels • Game Saves</p>
+      <button class="btn" id="start-btn">BEGIN QUEST</button>
+      <button class="btn btn-secondary" id="continue-btn" style="display:none">CONTINUE</button>
+      <button class="btn btn-secondary" id="level-select-btn">SELECT LEVEL</button>
+      <button class="btn btn-secondary" id="settings-btn">⚙ SETTINGS</button>
+      <div class="controls">
+        <kbd>SPACE</kbd>/<kbd>TAP</kbd> = Flap &nbsp;|&nbsp; <kbd>P</kbd> = Pause
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Transition -->
+  <div id="level-transition">
+    <h2 id="transition-level">LEVEL 1</h2>
+    <p id="transition-subtitle">The Dungeon Gates Open</p>
+  </div>
+
+  <!-- Game Over -->
+  <div id="game-over" class="screen hidden">
+    <div class="screen-content">
+      <h1>GAME OVER</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|x x  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="score-display">SCORE: <span id="final-score">0</span></div>
+      <div class="level-info">REACHED LEVEL: <span id="final-level">1</span></div>
+      <div class="level-info">BEST: <span id="best-score">0</span></div>
+      <button class="btn" id="retry-btn">TRY AGAIN</button>
+      <button class="btn btn-secondary" id="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Level Complete -->
+  <div id="level-complete" class="screen hidden">
+    <div class="screen-content">
+      <h1>LEVEL COMPLETE!</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|^ ^  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="level-info">The path forward clears...</div>
+      <div class="score-display"><span id="level-score">0</span> ★</div>
+      <button class="btn" id="next-level-btn">NEXT LEVEL</button>
+      <button class="btn btn-secondary" id="level-menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Level Select -->
+  <div id="level-select" class="screen hidden">
+    <div class="screen-content">
+      <h1>SELECT LEVEL</h1>
+      <div class="subtitle">Tap a level to play. Best scores saved.</div>
+      <div class="level-grid" id="level-grid"></div>
+      <button class="btn btn-secondary" id="level-back-btn">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings-screen" class="screen hidden">
+    <div class="screen-content">
+      <h1>⚙ SETTINGS</h1>
+      <div class="settings-list">
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Sound Effects</span>
+            <span class="setting-desc">Flap, score, collision sounds</span>
+          </div>
+          <button class="toggle" id="sound-toggle" aria-label="Sound"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Haptic Feedback</span>
+            <span class="setting-desc">Vibration on flap/hit (mobile)</span>
+          </div>
+          <button class="toggle" id="haptic-toggle" aria-label="Haptic"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Reduced Motion</span>
+            <span class="setting-desc">Disable animations for accessibility</span>
+          </div>
+          <button class="toggle" id="reduced-motion-toggle" aria-label="Reduced Motion"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">High Contrast</span>
+            <span class="setting-desc">Better visibility</span>
+          </div>
+          <button class="toggle" id="high-contrast-toggle" aria-label="High Contrast"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Show FPS</span>
+            <span class="setting-desc">Performance monitor</span>
+          </div>
+          <button class="toggle" id="fps-toggle" aria-label="FPS"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Reset Progress</span>
+            <span class="setting-desc">Clear all saves and unlocks</span>
+          </div>
+          <button class="btn btn-secondary" id="reset-btn" style="padding:8px 16px;font-size:0.85rem;min-height:auto;">RESET ALL</button>
+        </div>
+      </div>
+      <button class="btn btn-secondary" id="settings-back-btn">BACK</button>
+    </div>
+  </div>
+
+  <!-- Level Select Screen -->
+  <div id="level-select" class="screen hidden">
+    <div class="screen-content">
+      <h1>SELECT LEVEL</h1>
+      <div class="subtitle">Tap a level to play. Best scores saved.</div>
+      <div class="level-grid" id="level-grid"></div>
+      <button class="btn btn-secondary" id="level-back-btn">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <!-- Share Modal -->
+  <div id="share-modal">
+    <div class="share-box">
+      <h3>SHARE YOUR RUN</h3>
+      <p style="color:var(--muted);margin-bottom:12px;font-size:0.9rem;">Challenge friends to beat your score!</p>
+      <div class="share-url" id="share-url" readonly></div>
+      <div class="share-buttons">
+        <button class="btn" id="copy-link-btn">COPY LINK</button>
+        <button class="btn btn-secondary" id="share-native-btn">SHARE</button>
+        <button class="btn btn-secondary" id="share-close-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial Overlay -->
+  <div id="tutorial" class="hidden">
+    <div class="tutorial-step active" data-step="0">
+      <div class="tutorial-visual">👆 / SPACE</div>
+      <h2>TAP TO FLAP</h2>
+      <p>Tap anywhere or press SPACE to make the cat flap upward.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot active"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="1">
+      <div class="tutorial-visual">🏛️</div>
+      <h2>AVOID PIPES</h2>
+      <p>Navigate through the gaps between pipes. Hit a pipe and you lose a life.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot active"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="2">
+      <div class="tutorial-visual">⭐</div>
+      <h2>SCORE POINTS</h2>
+      <p>Pass through pipes to earn points. Reach the target to unlock the next level.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot active"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="3">
+      <div class="tutorial-visual">❤️</div>
+      <h2>LIVES & LEVELS</h2>
+      <p>You have 3 lives. Lose them all and it's game over. Complete all 9 levels to win!</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot active"></span></div>
+      <button class="btn" id="tutorial-start">START PLAYING</button>
+    </div>
+    <button class="btn btn-secondary" id="tutorial-skip" style="margin-top:16px;padding:8px 16px;font-size:0.85rem;">SKIP TUTORIAL</button>
+  </div>
+
+  <!-- Game Over -->
+  <div id="game-over" class="screen hidden">
+    <div class="screen-content">
+      <h1>GAME OVER</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|x x  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="score-display">SCORE: <span id="final-score">0</span></div>
+      <div class="level-info">REACHED LEVEL: <span id="final-level">1</span></div>
+      <div class="level-info">BEST: <span id="best-score">0</span></div>
+      <button class="btn" id="retry-btn">TRY AGAIN</button>
+      <button class="btn btn-secondary" id="share-btn">SHARE SCORE</button>
+      <button class="btn btn-secondary" id="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Level Complete -->
+  <div id="level-complete" class="screen hidden">
+    <div class="screen-content">
+      <h1>LEVEL COMPLETE!</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|^ ^  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="level-info">The path forward clears...</div>
+      <div class="score-display"><span id="level-score">0</span> ★</div>
+      <div class="level-info">Best: <span id="level-best">0</span> ★</div>
+      <button class="btn" id="next-level-btn">NEXT LEVEL</button>
+      <button class="btn btn-secondary" id="level-menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Level Select Screen -->
+  <div id="level-select" class="screen hidden">
+    <div class="screen-content">
+      <h1>SELECT LEVEL</h1>
+      <div class="subtitle">Tap a level to play. Best scores saved.</div>
+      <div class="level-grid" id="level-grid"></div>
+      <button class="btn btn-secondary" id="level-back-btn">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <!-- Settings Screen -->
+  <div id="settings-screen" class="screen hidden">
+    <div class="screen-content">
+      <h1>⚙ SETTINGS</h1>
+      <div class="settings-list">
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Sound Effects</span>
+            <span class="setting-desc">Flap, score, collision sounds</span>
+          </div>
+          <button class="toggle" id="sound-toggle" aria-label="Sound"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Haptic Feedback</span>
+            <span class="setting-desc">Vibration on flap/hit (mobile)</span>
+          </div>
+          <button class="toggle" id="haptic-toggle" aria-label="Haptic"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Reduced Motion</span>
+            <span class="setting-desc">Disable animations for accessibility</span>
+          </div>
+          <button class="toggle" id="reduced-motion-toggle" aria-label="Reduced Motion"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">High Contrast</span>
+            <span class="setting-desc">Better visibility</span>
+          </div>
+          <button class="toggle" id="high-contrast-toggle" aria-label="High Contrast"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Show FPS</span>
+            <span class="setting-desc">Performance monitor</span>
+          </div>
+          <button class="toggle" id="fps-toggle" aria-label="FPS"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Reset Progress</span>
+            <span class="setting-desc">Clear all saves and unlocks</span>
+          </div>
+          <button class="btn btn-secondary" id="reset-btn" style="padding:8px 16px;font-size:0.85rem;min-height:auto;">RESET ALL</button>
+        </div>
+      </div>
+      <button class="btn btn-secondary" id="settings-back-btn">BACK</button>
+    </div>
+  </div>
+
+  <!-- Share Modal -->
+  <div id="share-modal">
+    <div class="share-box">
+      <h3>SHARE YOUR RUN</h3>
+      <p style="color:var(--muted);margin-bottom:12px;font-size:0.9rem;">Challenge friends to beat your score!</p>
+      <div class="share-url" id="share-url" readonly></div>
+      <div class="share-buttons">
+        <button class="btn" id="copy-link-btn">COPY LINK</button>
+        <button class="btn btn-secondary" id="share-native-btn">SHARE</button>
+        <button class="btn btn-secondary" id="share-close-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial Overlay -->
+  <div id="tutorial" class="hidden">
+    <div class="tutorial-step active" data-step="0">
+      <div class="tutorial-visual">👆 / SPACE</div>
+      <h2>TAP TO FLAP</h2>
+      <p>Tap anywhere or press SPACE to make the cat flap upward.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot active"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="1">
+      <div class="tutorial-visual">🏛️</div>
+      <h2>AVOID PIPES</h2>
+      <p>Navigate through the gaps between pipes. Hit a pipe and you lose a life.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot active"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="2">
+      <div class="tutorial-visual">⭐</div>
+      <h2>SCORE POINTS</h2>
+      <p>Pass through pipes to earn points. Reach the target to unlock the next level.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot active"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="3">
+      <div class="tutorial-visual">❤️</div>
+      <h2>LIVES & LEVELS</h2>
+      <p>You have 3 lives. Lose them all and it's game over. Complete all 9 levels to win!</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot active"></span></div>
+      <button class="btn" id="tutorial-start">START PLAYING</button>
+    </div>
+    <button class="btn btn-secondary" id="tutorial-skip" style="margin-top:16px;padding:8px 16px;font-size:0.85rem;">SKIP TUTORIAL</button>
+  </div>
+
+  <!-- Game Over -->
+  <div id="game-over" class="screen hidden">
+    <div class="screen-content">
+      <h1>GAME OVER</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|x x  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="score-display">SCORE: <span id="final-score">0</span></div>
+      <div class="level-info">REACHED LEVEL: <span id="final-level">1</span></div>
+      <div class="level-info">BEST: <span id="best-score">0</span></div>
+      <button class="btn" id="retry-btn">TRY AGAIN</button>
+      <button class="btn btn-secondary" id="share-btn">SHARE SCORE</button>
+      <button class="btn btn-secondary" id="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Level Complete -->
+  <div id="level-complete" class="screen hidden">
+    <div class="screen-content">
+      <h1>LEVEL COMPLETE!</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|^ ^  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="level-info">The path forward clears...</div>
+      <div class="score-display"><span id="level-score">0</span> ★</div>
+      <div class="level-info">Best: <span id="level-best">0</span> ★</div>
+      <button class="btn" id="next-level-btn">NEXT LEVEL</button>
+      <button class="btn btn-secondary" id="level-menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Level Select Screen -->
+  <div id="level-select" class="screen hidden">
+    <div class="screen-content">
+      <h1>SELECT LEVEL</h1>
+      <div class="subtitle">Tap a level to play. Best scores saved.</div>
+      <div class="level-grid" id="level-grid"></div>
+      <button class="btn btn-secondary" id="level-back-btn">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <!-- Settings Screen -->
+  <div id="settings-screen" class="screen hidden">
+    <div class="screen-content">
+      <h1>⚙ SETTINGS</h1>
+      <div class="settings-list">
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Sound Effects</span>
+            <span class="setting-desc">Flap, score, collision sounds</span>
+          </div>
+          <button class="toggle" id="sound-toggle" aria-label="Sound"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Haptic Feedback</span>
+            <span class="setting-desc">Vibration on flap/hit (mobile)</span>
+          </div>
+          <button class="toggle" id="haptic-toggle" aria-label="Haptic"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Reduced Motion</span>
+            <span class="setting-desc">Disable animations for accessibility</span>
+          </div>
+          <button class="toggle" id="reduced-motion-toggle" aria-label="Reduced Motion"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">High Contrast</span>
+            <span class="setting-desc">Better visibility</span>
+          </div>
+          <button class="toggle" id="high-contrast-toggle" aria-label="High Contrast"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Show FPS</span>
+            <span class="setting-desc">Performance monitor</span>
+          </div>
+          <button class="toggle" id="fps-toggle" aria-label="FPS"></button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">Reset Progress</span>
+            <span class="setting-desc">Clear all saves and unlocks</span>
+          </div>
+          <button class="btn btn-secondary" id="reset-btn" style="padding:8px 16px;font-size:0.85rem;min-height:auto;">RESET ALL</button>
+        </div>
+      </div>
+      <button class="btn btn-secondary" id="settings-back-btn">BACK</button>
+    </div>
+  </div>
+
+  <!-- Share Modal -->
+  <div id="share-modal">
+    <div class="share-box">
+      <h3>SHARE YOUR RUN</h3>
+      <p style="color:var(--muted);margin-bottom:12px;font-size:0.9rem;">Challenge friends to beat your score!</p>
+      <div class="share-url" id="share-url" readonly></div>
+      <div class="share-buttons">
+        <button class="btn" id="copy-link-btn">COPY LINK</button>
+        <button class="btn btn-secondary" id="share-native-btn">SHARE</button>
+        <button class="btn btn-secondary" id="share-close-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial Overlay -->
+  <div id="tutorial" class="hidden">
+    <div class="tutorial-step active" data-step="0">
+      <div class="tutorial-visual">👆 / SPACE</div>
+      <h2>TAP TO FLAP</h2>
+      <p>Tap anywhere or press SPACE to make the cat flap upward.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot active"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="1">
+      <div class="tutorial-visual">🏛️</div>
+      <h2>AVOID PIPES</h2>
+      <p>Navigate through the gaps between pipes. Hit a pipe and you lose a life.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot active"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="2">
+      <div class="tutorial-visual">⭐</div>
+      <h2>SCORE POINTS</h2>
+      <p>Pass through pipes to earn points. Reach the target to unlock the next level.</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot active"></span><span class="tutorial-dot"></span></div>
+      <button class="btn" id="tutorial-next">NEXT</button>
+    </div>
+    <div class="tutorial-step" data-step="3">
+      <div class="tutorial-visual">❤️</div>
+      <h2>LIVES & LEVELS</h2>
+      <p>You have 3 lives. Lose them all and it's game over. Complete all 9 levels to win!</p>
+      <div class="tutorial-dots"><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot active"></span></div>
+      <button class="btn" id="tutorial-start">START PLAYING</button>
+    </div>
+    <button class="btn btn-secondary" id="tutorial-skip" style="margin-top:16px;padding:8px 16px;font-size:0.85rem;">SKIP TUTORIAL</button>
+  </div>
+
+  <!-- Game Over -->
+  <div id="game-over" class="screen hidden">
+    <div class="screen-content">
+      <h1>GAME OVER</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|x x  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="score-display">SCORE: <span id="final-score">0</span></div>
+      <div class="level-info">REACHED LEVEL: <span id="final-level">1</span></div>
+      <div class="level-info">BEST: <span id="best-score">0</span></div>
+      <button class="btn" id="retry-btn">TRY AGAIN</button>
+      <button class="btn btn-secondary" id="share-btn">SHARE SCORE</button>
+      <button class="btn btn-secondary" id="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Level Complete -->
+  <div id="level-complete" class="screen hidden">
+    <div class="screen-content">
+      <h1>LEVEL COMPLETE!</h1>
+      <div class="cat-ascii">
+|\__/,|   (`\\
+|^ ^  |__ _) )
+| =(o)(o)=  /
+ )/   (   (
+      </div>
+      <div class="level-info">The path forward clears...</div>
+      <div class="score-display"><span id="level-score">0</span> ★</div>
+      <div class="level-info">Best: <span id="level-best">0</span> ★</div>
+      <button class="btn" id="next-level-btn">NEXT LEVEL</button>
+      <button class="btn btn-secondary" id="level-menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- FPS Counter -->
+  <div id="fps-counter" style="position:absolute;top:4px;right:4px;z-index:100;font:10px monospace;color:var(--gold);pointer-events:none;display:none;background:rgba(0,0,0,0.7);padding:4px 8px;border-radius:4px;"></div>
+</div>
+
+<!-- PWA Install Prompt -->
+<div id="install-prompt" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:200;background:var(--card);border:2px solid var(--gold);border-radius:12px;padding:16px;max-width:90vw;display:none;box-shadow:0 10px 40px rgba(0,0,0,0.5);text-align:center;">
+  <p style="color:var(--fg);margin-bottom:12px;">Install cookie for offline play!</p>
+  <div style="display:flex;gap:8px;justify-content:center;">
+    <button class="btn" id="install-btn">INSTALL</button>
+    <button class="btn btn-secondary" id="install-dismiss">LATER</button>
+  </div>
+</div>
+
+<script>
+// ============= GAME CONFIG =============
+const CONFIG = {
+  canvasWidth: 720,
+  canvasHeight: 1080,
+  gravity: 0.45,
+  flapStrength: -9.5,
+  pipeGap: 180,
+  pipeWidth: 70,
+  pipeSpeed: 3.5,
+  pipeSpacing: 320,
+  groundHeight: 120,
+  ceilingHeight: 60,
+  targetFPS: 60
+};
+
+// ============= CAT ASCII SPRITES =============
+const CAT_SPRITES = {
+  idle: [
+    "  |\\__/,|   (`\\",
+    "  |o o  |__ _) )",
+    "  | =(o)(o)=  /",
+    "   )/   (   (",
+    "  (   )   )  )"
+  ],
+  flap: [
+    "  |\\__/,|   (`\\",
+    "  |^ ^  |__ _) )",
+    "  | =(o)(o)=  /",
+    "   )/ ~~~ (   (",
+    "  (   )   )  )"
+  ],
+  fall: [
+    "  |\\__/,|   (`\\",
+    "  |@ @  |__ _) )",
+    "  | =(o)(o)=  /",
+    "   )/   (   (",
+    "  (   )   )  )"
+  ],
+  hit: [
+    "  |\\__/,|   (`\\",
+    "  |x x  |__ _) )",
+    "  | =(o)(o)=  /",
+    "   )/   (   (",
+    "  (   )   )  )"
+  ],
+  win: [
+    "  |\\__/,|   (`\\",
+    "  |^ ^  |__ _) )",
+    "  | =(o)(o)=  /",
+    "   )/   (   (",
+    "  (   )   )  )"
+  ]
+};
+
+// ============= LEVEL DEFINITIONS =============
+const LEVELS = [
+  {id:1,name:"THE DUNGEON GATES",subtitle:"Where the journey begins",bg:"#0d1a2e",fg:"#1a3a5c",pipe:"#2a5a8c",accent:"#4a9adc",ground:"dungeon",difficulty:1.0,target:10},
+  {id:2,name:"THE SEWER DEPTHS",subtitle:"Dark waters flow below",bg:"#0d2e1a",fg:"#1a4a2e",pipe:"#2a6a3e",accent:"#4adc7a",ground:"sewer",difficulty:1.2,target:20},
+  {id:3,name:"THE PALACE GARDENS",subtitle:"Beauty hides danger",bg:"#2e0d2e",fg:"#4a1a4a",pipe:"#6a2a6a",accent:"#dc4adc",ground:"garden",difficulty:1.4,target:30},
+  {id:4,name:"THE CLOCKWORK TOWER",subtitle:"Time waits for no cat",bg:"#2e2e0d",fg:"#4a4a1a",pipe:"#8c8c2a",accent:"#dcdc4a",ground:"clockwork",difficulty:1.6,target:40},
+  {id:5,name:"THE CRYSTAL CAVERNS",subtitle:"Shimmering doom",bg:"#0d2e2e",fg:"#1a4a4a",pipe:"#2a8c8c",accent:"#4adcdc",ground:"crystal",difficulty:1.8,target:50},
+  {id:6,name:"THE FIRE PITS",subtitle:"Heat rises, so must you",bg:"#2e0d0d",fg:"#4a1a1a",pipe:"#8c2a2a",accent:"#dc4a4a",ground:"fire",difficulty:2.0,target:60},
+  {id:7,name:"THE ICE PALACE",subtitle:"Cold precision required",bg:"#0d1a2e",fg:"#1a3a5c",pipe:"#2a5a8c",accent:"#4adcff",ground:"ice",difficulty:2.2,target:70},
+  {id:8,name:"THE MIRROR REALM",subtitle:"Reflections deceive",bg:"#1a0d2e",fg:"#3a1a5c",pipe:"#5a2a8c",accent:"#9a4adc",ground:"mirror",difficulty:2.5,target:80},
+  {id:9,name:"THE THRONE ROOM",subtitle:"Final trial awaits",bg:"#1a0a0a",fg:"#3a1a1a",pipe:"#6a2a2a",accent:"#ff4a4a",ground:"throne",difficulty:3.0,target:100}
+];
+
+// ============= SAVE SYSTEM =============
+const SAVE_KEY = 'cookie_v1';
+function loadSave() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    return {
+      highScore: data.highScore || 0,
+      unlockedLevel: data.unlockedLevel || 1,
+      levelScores: data.levelScores || {},
+      settings: {
+        sound: true, haptic: true, reducedMotion: false,
+        highContrast: false, showFPS: false
+      },
+      seenTutorial: false,
+      totalPlayTime: 0,
+      gamesPlayed: 0,
+      ...data
+    };
+  } catch { return {highScore:0,unlockedLevel:1,levelScores:{},settings:{sound:true,haptic:true,reducedMotion:false,highContrast:false,showFPS:false},seenTutorial:false,totalPlayTime:0,gamesPlayed:0}; }
+}
+function saveGame(data) { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }
+
+let saveData = loadSave();
+
+// ============= AUDIO SYSTEM =============
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let audioEnabled = saveData.settings.sound;
+function playTone(freq, duration, type='sine', volume=0.1) {
+  if (!audioEnabled) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.value = volume;
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playFlap() { playTone(520, 0.08, 'triangle', 0.08); }
+function playScore() { playTone(880, 0.1, 'sine', 0.1); playTone(1320, 0.1, 'sine', 0.08); }
+function playHit() { playTone(200, 0.2, 'sawtooth', 0.15); }
+function playLevelUp() { [520,660,780,1040].forEach((f,i)=>setTimeout(()=>playTone(f,0.15,'sine',0.1),i*80)); }
+function playGameOver() { [330,260,200].forEach((f,i)=>setTimeout(()=>playTone(f,0.3,'sawtooth',0.2),i*150)); }
+function playFlapSound() { playTone(440, 0.05, 'triangle', 0.06); }
+
+// ============= HAPTIC =============
+let hapticEnabled = saveData.settings.haptic;
+function vibrate(pattern) { if (hapticEnabled && navigator.vibrate) navigator.vibrate(pattern); }
+
+// ============= SHARE =============
+function generateShareURL() {
+  const params = new URLSearchParams({
+    score: score,
+    level: currentLevel + 1,
+    lives: lives,
+    challenge: '1'
+  });
+  return `${location.origin}${location.pathname}?${params.toString()}`;
+}
+async function copyShareLink() {
+  const url = generateShareURL();
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('Link copied!');
+  } catch { prompt('Copy this link:', generateShareURL()); }
+}
+async function nativeShare() {
+  const url = generateShareURL();
+  if (navigator.share) {
+    try { await navigator.share({ title: 'cookie', text: `I scored ${score} on Level ${currentLevel+1}! Can you beat me?`, url }); }
+    catch {}
+  } else { copyShareLink(); }
+}
+
+// ============= TOAST =============
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.textContent = msg;
+  toast.style.cssText = `position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:200;background:var(--card);border:2px solid var(--gold);color:var(--fg);padding:12px 24px;border-radius:8px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,0.5);animation:slideUp 0.3s ease`;
+  document.body.appendChild(toast);
+  setTimeout(()=>{toast.style.animation='slideUp 0.3s ease reverse';setTimeout(()=>toast.remove(),300);},2500);
+}
+const style = document.createElement('style');
+style.textContent = '@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
+document.head.appendChild(style);
+
+// ============= LEVEL DEFINITIONS =============
+const LEVELS = [
+  {id:1,name:"THE DUNGEON GATES",subtitle:"Where the journey begins",bg:"#0d1a2e",fg:"#1a3a5c",pipe:"#2a5a8c",accent:"#4a9adc",ground:"dungeon",difficulty:1.0,target:10},
+  {id:2,name:"THE SEWER DEPTHS",subtitle:"Dark waters flow below",bg:"#0d2e1a",fg:"#1a4a2e",pipe:"#2a6a3e",accent:"#4adc7a",ground:"sewer",difficulty:1.2,target:20},
+  {id:3,name:"THE PALACE GARDENS",subtitle:"Beauty hides danger",bg:"#2e0d2e",fg:"#4a1a4a",pipe:"#6a2a6a",accent:"#dc4adc",ground:"garden",difficulty:1.4,target:30},
+  {id:4,name:"THE CLOCKWORK TOWER",subtitle:"Time waits for no cat",bg:"#2e2e0d",fg:"#4a4a1a",pipe:"#8c8c2a",accent:"#dcdc4a",ground:"clockwork",difficulty:1.6,target:40},
+  {id:5,name:"THE CRYSTAL CAVERNS",subtitle:"Shimmering doom",bg:"#0d2e2e",fg:"#1a4a4a",pipe:"#2a8c8c",accent:"#4adcdc",ground:"crystal",difficulty:1.8,target:50},
+  {id:6,name:"THE FIRE PITS",subtitle:"Heat rises, so must you",bg:"#2e0d0d",fg:"#4a1a1a",pipe:"#8c2a2a",accent:"#dc4a4a",ground:"fire",difficulty:2.0,target:60},
+  {id:7,name:"THE ICE PALACE",subtitle:"Cold precision required",bg:"#0d1a2e",fg:"#1a3a5c",pipe:"#2a5a8c",accent:"#4adcff",ground:"ice",difficulty:2.2,target:70},
+  {id:8,name:"THE MIRROR REALM",subtitle:"Reflections deceive",bg:"#1a0d2e",fg:"#3a1a5c",pipe:"#5a2a8c",accent:"#9a4adc",ground:"mirror",difficulty:2.5,target:80},
+  {id:9,name:"THE THRONE ROOM",subtitle:"Final trial awaits",bg:"#1a0a0a",fg:"#3a1a1a",pipe:"#6a2a2a",accent:"#ff4a4a",ground:"throne",difficulty:3.0,target:100}
+];
+
+// ============= CAT SPRITES =============
+const CAT_SPRITES = {
+  idle: ["  |\\__/,|   (`\\","  |o o  |__ _) )","  | =(o)(o)=  /","   )/   (   (","  (   )   )  )"],
+  flap: ["  |\\__/,|   (`\\","  |^ ^  |__ _) )","  | =(o)(o)=  /","   )/ ~~~ (   (","  (   )   )  )"],
+  fall: ["  |\\__/,|   (`\\","  |@ @  |__ _) )","  | =(o)(o)=  /","   )/   (   (","  (   )   )  )"],
+  hit: ["  |\\__/,|   (`\\","  |x x  |__ _) )","  | =(o)(o)=  /","   )/   (   (","  (   )   )  )"],
+  win: ["  |\\__/,|   (`\\","  |^ ^  |__ _) )","  | =(o)(o)=  /","   )/   (   (","  (   )   )  )"]
+};
+
+// ============= DOM =============
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+const startScreen = document.getElementById('start-screen');
+const gameOverScreen = document.getElementById('game-over');
+const levelCompleteScreen = document.getElementById('level-complete');
+const levelTransition = document.getElementById('level-transition');
+const levelSelectScreen = document.getElementById('level-select');
+const settingsScreen = document.getElementById('settings-screen');
+const tutorialScreen = document.getElementById('tutorial');
+const shareModal = document.getElementById('share-modal');
+const installPrompt = document.getElementById('install-prompt');
+const transitionLevel = document.getElementById('transition-level');
+const transitionSubtitle = document.getElementById('transition-subtitle');
+const finalScore = document.getElementById('final-score');
+const finalLevel = document.getElementById('final-level');
+const bestScoreEl = document.getElementById('best-score');
+const hudLevel = document.getElementById('hud-level');
+const hudLives = document.getElementById('hud-lives');
+const hudScore = document.getElementById('hud-score');
+const levelNameEl = document.getElementById('level-name');
+const levelScoreEl = document.getElementById('level-score');
+const levelBestEl = document.getElementById('level-best');
+const finalScoreEl = document.getElementById('final-score');
+const finalLevelEl = document.getElementById('final-level');
+const levelScoreDisplay = document.getElementById('level-score');
+const levelBestDisplay = document.getElementById('level-best');
+const startCat = document.getElementById('start-cat');
+const fpsCounter = document.getElementById('fps-counter');
+const installPromptEl = document.getElementById('install-prompt');
+
+// Buttons
+const buttons = {
+  start: document.getElementById('start-btn'),
+  continue: document.getElementById('continue-btn'),
+  levelSelect: document.getElementById('level-select-btn'),
+  settings: document.getElementById('settings-btn'),
+  retry: document.getElementById('retry-btn'),
+  menu: document.getElementById('menu-btn'),
+  nextLevel: document.getElementById('next-level-btn'),
+  levelMenu: document.getElementById('level-menu-btn'),
+  levelSelectBtn: document.getElementById('level-select-btn'),
+  settingsBtn: document.getElementById('settings-btn'),
+  levelBack: document.getElementById('level-back-btn'),
+  settingsBack: document.getElementById('settings-back-btn'),
+  nextLevel: document.getElementById('next-level-btn'),
+  levelMenu: document.getElementById('level-menu-btn'),
+  retry: document.getElementById('retry-btn'),
+  share: document.getElementById('share-btn'),
+  shareClose: document.getElementById('share-close-btn'),
+  copyLink: document.getElementById('copy-link-btn'),
+  shareNative: document.getElementById('share-native-btn'),
+  install: document.getElementById('install-btn'),
+  installDismiss: document.getElementById('install-dismiss'),
+  tutorialNext: document.getElementById('tutorial-next'),
+  tutorialSkip: document.getElementById('tutorial-skip'),
+  tutorialStart: document.getElementById('tutorial-start'),
+  continueBtn: document.getElementById('continue-btn'),
+  nextLevelBtn: document.getElementById('next-level-btn'),
+  levelMenuBtn: document.getElementById('level-menu-btn'),
+  retryBtn: document.getElementById('retry-btn'),
+  menuBtn: document.getElementById('menu-btn'),
+  shareBtn: document.getElementById('share-btn'),
+  levelSelectBtn: document.getElementById('level-select-btn'),
+  settingsBtn: document.getElementById('settings-btn'),
+  levelBackBtn: document.getElementById('level-back-btn'),
+  settingsBackBtn: document.getElementById('settings-back-btn'),
+  soundToggle: document.getElementById('sound-toggle'),
+  hapticToggle: document.getElementById('haptic-toggle'),
+  reducedMotionToggle: document.getElementById('reduced-motion-toggle'),
+  highContrastToggle: document.getElementById('high-contrast-toggle'),
+  fpsToggle: document.getElementById('fps-toggle'),
+  resetBtn: document.getElementById('reset-btn'),
+  installBtn: document.getElementById('install-btn'),
+  installDismiss: document.getElementById('install-dismiss'),
+  copyLinkBtn: document.getElementById('copy-link-btn'),
+  shareNativeBtn: document.getElementById('share-native-btn'),
+  shareCloseBtn: document.getElementById('share-close-btn'),
+  tutorialNext: document.getElementById('tutorial-next'),
+  tutorialSkip: document.getElementById('tutorial-skip'),
+  tutorialStart: document.get_elementById('tutorial-start')
+};
+
+// ============= GAME STATE =============
+let gameState = 'start';
+let currentLevel = 0;
+let score = 0;
+let lives = 3;
+let frameCount = 0;
+let lastTime = 0;
+let fps = 60;
+let frameTimes = [];
+let cat = { x: 120, y: 400, vy: 0, rotation: 0, state: 'idle', animFrame: 0, invulnerable: 0 };
+let pipes = [];
+let particles = [];
+let backgroundElements = [];
+let lastPipeX = 0;
+let sessionStartTime = 0;
+let tutorialStep = 0;
+let deferredPrompt = null;
+
+// ============= INIT =============
+function init() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = CONFIG.canvasWidth * dpr;
+  canvas.height = CONFIG.canvasHeight * dpr;
+  canvas.style.width = CONFIG.canvasWidth + 'px';
+  canvas.style.height = CONFIG.canvasHeight + 'px';
+  ctx.scale(dpr, dpr);
+  
+  generateBackgroundElements();
+  setupEventListeners();
+  applySettings();
+  loadStartCat();
+  checkPWAInstall();
+  restoreURLChallenge();
+  
+  if (!saveData.seenTutorial) {
+    setTimeout(() => showTutorial(), 500);
+  } else if (saveData.unlockedLevel > 1) {
+    buttons.continue.style.display = 'inline-flex';
+  }
+  
+  updateHUD();
+  requestAnimationFrame(gameLoop);
+}
+
+// ============= URL CHALLENGE =============
+function restoreURLChallenge() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('challenge')) {
+    const challenge = JSON.parse(atob(params.get('challenge')));
+    if (challenge.score && challenge.level) {
+      showChallengeModal(challenge);
+    }
+  }
+}
+
+// ============= START CAT =============
+function loadStartCat() {
+  const catArt = `      |\\__/,|   (\\\\
+      |o o  |__ _) )
+      | =(o)(o)=  /
+       )/   (   (
+      (   )   )  )
+       )/   (   (
+      (   )   )  )
+       )/   (   (
+      (   )   )  )
+       )/   (   (
+      (   )   )  )
+       )/   (   (
+      (   )   )  )
+       )/   (   (
+      (   )   )  )`;
+  startCat.textContent = catArt;
+}
+
+// ============= EVENT LISTENERS =============
+function setupEventListeners() {
+  const flap = () => {
+    if (gameState === 'playing') {
+      cat.vy = CONFIG.flapStrength;
+      cat.state = 'flap';
+      createFlapParticles();
+      playFlapSound();
+      vibrate(15);
+    } else if (gameState === 'start' || gameState === 'gameover') {
+      startGame();
+    }
+  };
+  
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); flap(); }
+    if (e.code === 'KeyP') togglePause();
+    if (e.code === 'KeyR' && (gameState === 'gameover' || gameState === 'start')) startGame();
+  });
+  
+  canvas.addEventListener('click', flap);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, {passive:false});
+  
+  // Button handlers
+  buttons.start.addEventListener('click', startGame);
+  buttons.continue.addEventListener('click', continueGame);
+  buttons.levelSelect.addEventListener('click', showLevelSelect);
+  buttons.settings.addEventListener('click', showSettings);
+  buttons.retry.addEventListener('click', startGame);
+  buttons.menu.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); gameState = 'start'; });
+  buttons.nextLevel.addEventListener('click', nextLevel);
+  buttons.levelMenu.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); gameState = 'start'; });
+  buttons.levelSelectBtn.addEventListener('click', showLevelSelect);
+  buttons.settingsBtn.addEventListener('click', showSettings);
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.settingsBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.retry.addEventListener('click', startGame);
+  buttons.menu.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); gameState = 'start'; });
+  buttons.share.addEventListener('click', openShareModal);
+  buttons.shareClose.addEventListener('click', () => shareModal.classList.remove('visible'));
+  buttons.copyLink.addEventListener('click', copyShareLink);
+  buttons.shareNative.addEventListener('click', nativeShare);
+  buttons.install.addEventListener('click', installPWA);
+  buttons.installDismiss.addEventListener('click', () => installPrompt.style.display = 'none');
+  buttons.tutorialNext.addEventListener('click', nextTutorialStep);
+  buttons.tutorialSkip.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); });
+  buttons.tutorialStart.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); startGame(); });
+  buttons.continue.addEventListener('click', continueGame);
+  buttons.levelSelectBtn.addEventListener('click', showLevelSelect);
+  buttons.settingsBtn.addEventListener('click', showSettings);
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.settingsBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.retry.addEventListener('click', startGame);
+  buttons.menu.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); gameState = 'start'; });
+  buttons.share.addEventListener('click', openShareModal);
+  buttons.shareClose.addEventListener('click', () => shareModal.classList.remove('visible'));
+  buttons.copyLink.addEventListener('click', copyShareLink);
+  buttons.shareNative.addEventListener('click', nativeShare);
+  buttons.install.addEventListener('click', installPWA);
+  buttons.installDismiss.addEventListener('click', () => installPrompt.style.display = 'none');
+  buttons.tutorialNext.addEventListener('click', nextTutorialStep);
+  buttons.tutorialSkip.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); });
+  buttons.tutorialStart.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); startGame(); });
+  buttons.continue.addEventListener('click', continueGame);
+  buttons.levelSelectBtn.addEventListener('click', showLevelSelect);
+  buttons.settingsBtn.addEventListener('click', showSettings);
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.settingsBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.retry.addEventListener('click', startGame);
+  buttons.menu.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); gameState = 'start'; });
+  buttons.share.addEventListener('click', openShareModal);
+  buttons.shareClose.addEventListener('click', () => shareModal.classList.remove('visible'));
+  buttons.copyLink.addEventListener('click', copyShareLink);
+  buttons.shareNative.addEventListener('click', nativeShare);
+  buttons.install.addEventListener('click', installPWA);
+  buttons.installDismiss.addEventListener('click', () => installPrompt.style.display = 'none');
+  buttons.tutorialNext.addEventListener('click', nextTutorialStep);
+  buttons.tutorialSkip.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); });
+  buttons.tutorialStart.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); startGame(); });
+  
+  // Settings toggles
+  buttons.soundToggle.addEventListener('click', () => toggleSetting('sound', buttons.soundToggle));
+  buttons.hapticToggle.addEventListener('click', () => toggleSetting('haptic', buttons.hapticToggle));
+  buttons.reducedMotionToggle.addEventListener('click', () => toggleSetting('reducedMotion', buttons.reducedMotionToggle));
+  buttons.highContrastToggle.addEventListener('click', () => toggleSetting('highContrast', buttons.highContrastToggle));
+  buttons.fpsToggle.addEventListener('click', () => toggleSetting('showFPS', buttons.fpsToggle));
+  buttons.resetBtn.addEventListener('click', resetAllProgress);
+  
+  // Install prompt
+  buttons.installBtn.addEventListener('click', installPWA);
+  buttons.installDismiss.addEventListener('click', () => installPrompt.style.display = 'none');
+  
+  // Share modal
+  buttons.shareBtn.addEventListener('click', openShareModal);
+  buttons.shareCloseBtn.addEventListener('click', () => shareModal.classList.remove('visible'));
+  buttons.copyLinkBtn.addEventListener('click', copyShareLink);
+  buttons.shareNativeBtn.addEventListener('click', nativeShare);
+  buttons.shareCloseBtn2.addEventListener('click', () => shareModal.classList.remove('visible'));
+  
+  // Tutorial
+  buttons.tutorialNext.addEventListener('click', nextTutorialStep);
+  buttons.tutorialSkip.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); });
+  buttons.tutorialStart.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); startGame(); });
+  buttons.continue.addEventListener('click', continueGame);
+  buttons.levelSelectBtn.addEventListener('click', showLevelSelect);
+  buttons.settingsBtn.addEventListener('click', showSettings);
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.settingsBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.levelBack.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); });
+  buttons.retry.addEventListener('click', startGame);
+  buttons.menu.addEventListener('click', () => { hideAllScreens(); startScreen.classList.remove('hidden'); gameState = 'start'; });
+  buttons.share.addEventListener('click', openShareModal);
+  buttons.shareClose.addEventListener('click', () => shareModal.classList.remove('visible'));
+  buttons.copyLink.addEventListener('click', copyShareLink);
+  buttons.shareNative.addEventListener('click', nativeShare);
+  buttons.install.addEventListener('click', installPWA);
+  buttons.installDismiss.addEventListener('click', () => installPrompt.style.display = 'none');
+  buttons.tutorialNext.addEventListener('click', nextTutorialStep);
+  buttons.tutorialSkip.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); });
+  buttons.tutorialStart.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); startGame(); });
+  
+  // Settings toggles
+  buttons.soundToggle.addEventListener('click', () => toggleSetting('sound', buttons.soundToggle));
+  buttons.hapticToggle.addEventListener('click', () => toggleSetting('haptic', buttons.hapticToggle));
+  buttons.reducedMotionToggle.addEventListener('click', () => toggleSetting('reducedMotion', buttons.reducedMotionToggle));
+  buttons.highContrastToggle.addEventListener('click', () => toggleSetting('highContrast', buttons.highContrastToggle));
+  buttons.fpsToggle.addEventListener('click', () => toggleSetting('showFPS', buttons.fpsToggle));
+  buttons.resetBtn.addEventListener('click', resetAllProgress);
+  
+  // Install prompt
+  buttons.installBtn.addEventListener('click', installPWA);
+  buttons.installDismiss.addEventListener('click', () => installPrompt.style.display = 'none');
+  
+  // Share modal
+  buttons.shareBtn.addEventListener('click', openShareModal);
+  buttons.shareCloseBtn.addEventListener('click', () => shareModal.classList.remove('visible'));
+  buttons.copyLinkBtn.addEventListener('click', copyShareLink);
+  buttons.shareNativeBtn.addEventListener('click', nativeShare);
+  buttons.shareCloseBtn2.addEventListener('click', () => shareModal.classList.remove('visible'));
+  
+  // Tutorial
+  buttons.tutorialNext.addEventListener('click', nextTutorialStep);
+  buttons.tutorialSkip.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); });
+  buttons.tutorialStart.addEventListener('click', () => { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); startGame(); });
+  
+  // Keyboard
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); if (gameState === 'playing') { cat.vy = CONFIG.flapStrength; cat.state = 'flap'; createFlapParticles(); playFlapSound(); vibrate(15); } else if (gameState === 'start' || gameState === 'gameover') { startGame(); } }
+    if (e.code === 'KeyP') togglePause();
+    if (e.code === 'KeyR' && (gameState === 'gameover' || gameState === 'start')) startGame();
+  });
+  
+  canvas.addEventListener('click', flap);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, {passive:false});
+  
+  window.addEventListener('blur', () => { if (gameState === 'playing') togglePause(); });
+  window.addEventListener('beforeunload', saveProgress);
+}
+
+// ============= SETTINGS =============
+function applySettings() {
+  const s = saveData.settings;
+  audioEnabled = s.sound;
+  hapticEnabled = s.haptic;
+  document.documentElement.style.setProperty('--radius', s.reducedMotion ? '0' : '0.5rem');
+  document.body.classList.toggle('reduced-motion', s.reducedMotion);
+  document.body.classList.toggle('high-contrast', s.highContrast);
+  fpsCounter.style.display = s.showFPS ? 'block' : 'none';
+  updateToggles();
+}
+function updateToggles() {
+  const s = saveData.settings;
+  buttons.soundToggle.classList.toggle('active', s.sound);
+  buttons.hapticToggle.classList.toggle('active', s.haptic);
+  buttons.reducedMotionToggle.classList.toggle('active', s.reducedMotion);
+  buttons.highContrastToggle.classList.toggle('active', s.highContrast);
+  buttons.fpsToggle.classList.toggle('active', s.showFPS);
+}
+function toggleSetting(key, btn) {
+  saveData.settings[key] = !saveData.settings[key];
+  saveGame(saveData);
+  applySettings();
+}
+function resetAllProgress() {
+  if (confirm('Reset ALL progress? This cannot be undone.')) {
+    localStorage.removeItem(SAVE_KEY);
+    saveData = loadSave();
+    applySettings();
+    updateHUD();
+    hideAllScreens();
+    startScreen.classList.remove('hidden');
+    gameState = 'start';
+    showToast('Progress reset!');
+  }
+}
+
+// ============= SCREEN MANAGEMENT =============
+function hideAllScreens() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  tutorialScreen.classList.add('hidden');
+  shareModal.classList.remove('visible');
+  levelTransition.classList.remove('visible');
+}
+function showTutorial() {
+  hideAllScreens();
+  tutorialScreen.classList.remove('hidden');
+  tutorialStep = 0;
+  showTutorialStep(0);
+}
+function showTutorialStep(step) {
+  document.querySelectorAll('.tutorial-step').forEach((el,i) => el.classList.toggle('active', i === step));
+  document.querySelectorAll('.tutorial-dot').forEach((el,i) => el.classList.toggle('active', i === step));
+}
+function nextTutorialStep() {
+  if (tutorialStep < 3) { tutorialStep++; showTutorialStep(tutorialStep); }
+  else { tutorialScreen.classList.add('hidden'); saveData.seenTutorial = true; saveGame(saveData); startGame(); }
+}
+function showLevelSelect() {
+  hideAllScreens();
+  levelSelectScreen.classList.remove('hidden');
+  renderLevelGrid();
+}
+function showSettings() {
+  hideAllScreens();
+  settingsScreen.classList.remove('hidden');
+}
+function showLevelTransition() {
+  const level = LEVELS[currentLevel];
+  transitionLevel.textContent = `LEVEL ${currentLevel + 1}`;
+  transitionSubtitle.textContent = level.subtitle;
+  levelTransition.classList.add('visible');
+  setTimeout(() => levelTransition.classList.remove('visible'), 2500);
+}
+function openShareModal() {
+  document.getElementById('share-url').textContent = generateShareURL();
+  shareModal.classList.add('visible');
+}
+function generateShareURL() {
+  const params = new URLSearchParams({ score, level: currentLevel+1, lives, challenge: '1' });
+  return `${location.origin}${location.pathname}?${params.toString()}`;
+}
+async function copyShareLink() {
+  try { await navigator.clipboard.writeText(generateShareURL()); showToast('Link copied!'); } catch { prompt('Copy:', generateShareURL()); }
+}
+async function nativeShare() {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'cookie', text: `I scored ${score} on Level ${currentLevel+1}! Can you beat me?`, url: generateShareURL() }); }
+    catch {}
+  } else { copyShareLink(); }
+}
+function openShareModal() {
+  document.getElementById('share-url').textContent = generateShareURL();
+  shareModal.classList.add('visible');
+}
+
+// ============= PWA =============
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; setTimeout(() => installPrompt.style.display = 'block', 15000); });
+window.addEventListener('appinstalled', () => { installPrompt.style.display = 'none'; });
+buttons.installBtn.addEventListener('click', async () => { if (deferredPrompt) { await deferredPrompt.prompt(); const {outcome} = await deferredPrompt.userChoice; if (outcome === 'accepted') { installPrompt.style.display = 'none'; deferredPrompt = null; } } });
+buttons.installDismiss.addEventListener('click', () => { installPrompt.style.display = 'none'; });
+
+// ============= GAME FLOW =============
+function startGame() {
+  hideAllScreens();
+  currentLevel = 0;
+  score = 0;
+  lives = 3;
+  sessionStartTime = Date.now();
+  initLevel();
+  gameState = 'playing';
+  showLevelTransition();
+  saveData.gamesPlayed++;
+  saveGame(saveData);
+}
+function continueGame() {
+  hideAllScreens();
+  currentLevel = saveData.unlockedLevel - 1;
+  score = 0;
+  lives = 3;
+  sessionStartTime = Date.now();
+  initLevel();
+  gameState = 'playing';
+  showLevelTransition();
+  saveData.gamesPlayed++;
+  saveGame(saveData);
+}
+function initLevel() {
+  const level = LEVELS[currentLevel];
+  cat = { x: 120, y: CONFIG.canvasHeight / 2, vy: 0, rotation: 0, state: 'idle', animFrame: 0, invulnerable: 0 };
+  pipes = [];
+  particles = [];
+  lastPipeX = CONFIG.canvasWidth;
+  hudLevel.textContent = currentLevel + 1;
+  hudLives.textContent = lives;
+  hudScore.textContent = score;
+  levelNameEl.textContent = level.name;
+  generateInitialPipes();
+}
+function generateInitialPipes() {
+  for (let i = 0; i < 4; i++) addPipe(CONFIG.canvasWidth + i * CONFIG.pipeSpacing);
+}
+function addPipe(x) {
+  const level = LEVELS[currentLevel];
+  const minGapY = CONFIG.ceilingHeight + 80;
+  const maxGapY = CONFIG.canvasHeight - CONFIG.groundHeight - 80;
+  const gapY = minGapY + Math.random() * (maxGapY - minGapY);
+  pipes.push({ x, gapY, passed: false, type: Math.random() < 0.3 ? 'special' : 'normal', decoration: Math.floor(Math.random() * 3) });
+}
+function nextLevel() {
+  hideAllScreens();
+  currentLevel++;
+  if (currentLevel >= LEVELS.length) { victory(); return; }
+  if (currentLevel + 1 > saveData.unlockedLevel) { saveData.unlockedLevel = currentLevel + 1; }
+  initLevel();
+  gameState = 'playing';
+  showLevelTransition();
+}
+function victory() { hideAllScreens(); startScreen.classList.remove('hidden'); gameState = 'start'; showToast('YOU WIN! All 9 levels complete!'); }
+function showLevelTransition() {
+  const level = LEVELS[currentLevel];
+  transitionLevel.textContent = `LEVEL ${currentLevel + 1}`;
+  transitionSubtitle.textContent = level.subtitle;
+  levelTransition.classList.add('visible');
+  setTimeout(() => levelTransition.classList.remove('visible'), 2500);
+}
+function gameOver() {
+  gameState = 'gameover';
+  finalScoreEl.textContent = score;
+  finalLevelEl.textContent = currentLevel + 1;
+  bestScoreEl.textContent = saveData.highScore;
+  if (score > saveData.highScore) { saveData.highScore = score; saveGame(saveData); }
+  if (score > (saveData.levelScores[currentLevel] || 0)) { saveData.levelScores[currentLevel] = score; saveGame(saveData); }
+  saveData.totalPlayTime += Date.now() - sessionStartTime;
+  saveGame(saveData);
+  playGameOver();
+  vibrate([100,50,100]);
+  gameOverScreen.classList.remove('hidden');
+}
+function levelComplete() {
+  gameState = 'levelcomplete';
+  levelScoreDisplay.textContent = score;
+  const best = saveData.levelScores[currentLevel] || 0;
+  levelBestDisplay.textContent = Math.max(best, score);
+  if (score > best) { saveData.levelScores[currentLevel] = score; saveGame(saveData); }
+  if (currentLevel + 1 > saveData.unlockedLevel) { saveData.unlockedLevel = currentLevel + 1; saveGame(saveData); }
+  playLevelUp();
+  vibrate([50,30,50]);
+  levelCompleteScreen.classList.remove('hidden');
+}
+function hideAllScreens() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  tutorialScreen.classList.add('hidden');
+  shareModal.classList.remove('visible');
+  levelTransition.classList.remove('visible');
+}
+function togglePause() { if (gameState === 'playing') gameState = 'paused'; else if (gameState === 'paused') gameState = 'playing'; }
+function updateHUD() { hudLevel.textContent = currentLevel+1; hudLives.textContent = lives; hudScore.textContent = score; levelNameEl.textContent = LEVELS[currentLevel]?.name || ''; }
+function showToast(msg) { const t=document.createElement('div'); t.textContent=msg; t.style.cssText=`position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:200;background:var(--card);border:2px solid var(--gold);color:var(--fg);padding:12px 24px;border-radius:8px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,0.5);animation:slideUp 0.3s ease`; document.body.appendChild(t); setTimeout(()=>{t.style.animation='slideUp 0.3s ease reverse';setTimeout(()=>t.remove(),300);},2500); }
+function saveProgress() { saveData.totalPlayTime += Date.now() - sessionStartTime; saveGame(saveData); }
+
+// ============= BACKGROUND =============
+function generateBackgroundElements() {
+  backgroundElements = [];
+  for (let i=0;i<80;i++) backgroundElements.push({ x:Math.random()*CONFIG.canvasWidth, y:Math.random()*(CONFIG.canvasHeight-CONFIG.groundHeight-CONFIG.ceilingHeight)+CONFIG.ceilingHeight, size:1+Math.random()*3, speed:0.2+Math.random()*0.5, char:['.','.',':','-','=','+','*','o','O','#','@'][Math.floor(Math.random()*11)], opacity:0.1+Math.random()*0.3 });
+}
+function drawBackground() {
+  const level = LEVELS[currentLevel];
+  ctx.fillStyle = level.bg; ctx.fillRect(0,0,CONFIG.canvasWidth,CONFIG.canvasHeight);
+  ctx.font = '14px monospace'; ctx.textAlign = 'center';
+  backgroundElements.forEach(el => { el.x -= el.speed * level.difficulty; if (el.x < -10) el.x = CONFIG.canvasWidth+10; ctx.globalAlpha=el.opacity; ctx.fillStyle=level.accent; ctx.fillText(el.char,el.x,el.y); });
+  ctx.globalAlpha=1;
+  ctx.fillStyle = level.fg; ctx.fillRect(0,0,CONFIG.canvasWidth,CONFIG.ceilingHeight); ctx.fillRect(0,CONFIG.canvasHeight-CONFIG.groundHeight,CONFIG.canvasWidth,CONFIG.groundHeight);
+  ctx.strokeStyle = level.accent; ctx.lineWidth = 1; ctx.globalAlpha = 0.3;
+  for (let x=0;x<CONFIG.canvasWidth;x+=40){ ctx.beginPath(); ctx.moveTo(x,CONFIG.ceilingHeight); ctx.lineTo(x+20,CONFIG.ceilingHeight-15); ctx.lineTo(x+40,CONFIG.ceilingHeight); ctx.stroke(); }
+  const gy = CONFIG.canvasHeight-CONFIG.groundHeight;
+  for (let x=0;x<CONFIG.canvasWidth;x+=30){ ctx.beginPath(); ctx.moveTo(x,gy); ctx.lineTo(x+15,gy+10); ctx.lineTo(x+30,gy); ctx.stroke(); }
+  ctx.globalAlpha=1;
+}
+
+// ============= PIPE LOGIC =============
+function updatePipes() {
+  const level = LEVELS[currentLevel];
+  const speed = CONFIG.pipeSpeed * level.difficulty;
+  pipes.forEach(pipe => {
+    pipe.x -= speed;
+    if (!pipe.passed && pipe.x + CONFIG.pipeWidth < cat.x) { pipe.passed = true; score += 10; hudScore.textContent = score; createScoreParticles(cat.x, cat.y); playScore(); }
+  });
+  pipes = pipes.filter(p => p.x > -CONFIG.pipeWidth-50);
+  if (pipes.length < 6) { const last = pipes[pipes.length-1]; if (!last || CONFIG.canvasWidth - last.x > CONFIG.pipeSpacing) addPipe(CONFIG.canvasWidth); }
+}
+function drawPipes() {
+  const level = LEVELS[currentLevel];
+  pipes.forEach(pipe => {
+    const topH = pipe.gapY - CONFIG.pipeGap/2;
+    const botY = pipe.gapY + CONFIG.pipeGap/2;
+    const botH = CONFIG.canvasHeight - CONFIG.groundHeight - botY;
+    const grad = ctx.createLinearGradient(pipe.x,0,pipe.x+CONFIG.pipeWidth,0);
+    grad.addColorStop(0,level.pipe); grad.addColorStop(0.5,level.accent); grad.addColorStop(1,level.pipe);
+    ctx.fillStyle = grad;
+    ctx.fillRect(pipe.x,0,CONFIG.pipeWidth,topH);
+    ctx.fillRect(pipe.x-5,topH-20,CONFIG.pipeWidth+10,20);
+    ctx.fillRect(pipe.x,botY,CONFIG.pipeWidth,botH);
+    ctx.fillRect(pipe.x-5,botY,CONFIG.pipeWidth+10,20);
+    ctx.strokeStyle = level.accent; ctx.lineWidth=2; ctx.globalAlpha=0.5;
+    ctx.beginPath(); ctx.moveTo(pipe.x,pipe.gapY-CONFIG.pipeGap/2); ctx.lineTo(pipe.x+CONFIG.pipeWidth,pipe.gapY-CONFIG.pipeGap/2); ctx.moveTo(pipe.x,pipe.gapY+CONFIG.pipeGap/2); ctx.lineTo(pipe.x+CONFIG.pipeWidth,pipe.gapY+CONFIG.pipeGap/2); ctx.stroke(); ctx.globalAlpha=1;
+  });
+}
+
+// ============= CAT LOGIC =============
+function updateCat() {
+  cat.vy += CONFIG.gravity; cat.y += cat.vy;
+  cat.rotation = Math.max(-0.5, Math.min(0.8, cat.vy * 0.05));
+  if (cat.invulnerable > 0) cat.invulnerable--;
+  if (cat.vy < -2) cat.state = 'flap'; else if (cat.vy > 3) cat.state = 'fall'; else cat.state = 'idle';
+  cat.animFrame += 0.2;
+  const ceil = CONFIG.ceilingHeight + 20, ground = CONFIG.canvasHeight - CONFIG.groundHeight - 20;
+  if (cat.y < ceil) { cat.y = ceil; cat.vy = 0; if (cat.invulnerable<=0) takeDamage(); }
+  if (cat.y > CONFIG.canvasHeight - CONFIG.groundHeight - 20) { cat.y = CONFIG.canvasHeight - CONFIG.groundHeight - 20; cat.vy = 0; if (cat.invulnerable<=0) takeDamage(); }
+  checkPipeCollisions();
+}
+function checkPipeCollisions() {
+  if (cat.invulnerable > 0) return;
+  const box = { x:cat.x-18, y:cat.y-18, w:36, h:36 };
+  pipes.forEach(pipe => {
+    const topH = pipe.gapY - CONFIG.pipeGap/2, botY = pipe.gapY + CONFIG.pipeGap/2;
+    if (box.x < pipe.x+CONFIG.pipeWidth && box.x+box.w > pipe.x && box.y < topH && box.y+box.h > 0) takeDamage();
+    if (box.x < pipe.x+CONFIG.pipeWidth && box.x+box.w > pipe.x && box.y+box.h > pipe.gapY+CONFIG.pipeGap/2 && box.y < CONFIG.canvasHeight-CONFIG.groundHeight) takeDamage();
+  });
+}
+function takeDamage() {
+  if (cat.invulnerable > 0) return;
+  lives--; hudLives.textContent = lives; cat.state = 'hit'; cat.invulnerable = 120; createHitParticles(); playHit(); vibrate([50,30,50]);
+  if (lives <= 0) gameOver();
+}
+
+// ============= PARTICLES =============
+function createFlapParticles() { for(let i=0;i<6;i++) particles.push({ x:cat.x-25, y:cat.y+(Math.random()-0.5)*15, vx:-1-Math.random()*2, vy:(Math.random()-0.5)*2, life:20, maxLife:20, color:LEVELS[currentLevel].accent, size:2+Math.random()*2, char:['~','-','.',':'][Math.floor(Math.random()*4)] }); }
+function createScoreParticles(x,y) { for(let i=0;i<15;i++) particles.push({ x,y, vx:(Math.random()-0.5)*6, vy:-2-Math.random()*4, life:60, maxLife:60, color:'#ffd700', size:4+Math.random()*4, char:['*','+','✦','✧','✨'][Math.floor(Math.random()*5)] }); }
+function createHitParticles() { for(let i=0;i<20;i++) particles.push({ x:cat.x, y:cat.y, vx:(Math.random()-0.5)*10, vy:(Math.random()-0.5)*10-2, life:40, maxLife:40, color:'#ff4a4a', size:3+Math.random()*4, char:['x','X','#','@'][Math.floor(Math.random()*4)] }); }
+function updateParticles() { particles.forEach(p=>{p.x+=p.vx; p.y+=p.vy; p.vy+=0.05; p.life--;}); particles = particles.filter(p=>p.life>0); }
+function drawParticles() { ctx.font='bold 16px monospace'; ctx.textAlign='center'; particles.forEach(p=>{ctx.globalAlpha=p.life/p.maxLife; ctx.fillStyle=p.color; ctx.fillText(p.char,p.x,p.y);}); ctx.globalAlpha=1; }
+
+// ============= CAT DRAW =============
+function drawCat() {
+  ctx.save(); ctx.translate(cat.x, cat.y); ctx.rotate(cat.rotation);
+  const sprite = CAT_SPRITES[cat.state] || CAT_SPRITES.idle;
+  const level = LEVELS[currentLevel];
+  if (cat.state==='flap') { ctx.shadowColor=level.accent; ctx.shadowBlur=15; } else if (cat.state==='hit') { ctx.shadowColor='#ff4a4a'; ctx.shadowBlur=20; }
+  ctx.font='bold 13px monospace'; ctx.textAlign='center'; ctx.fillStyle=level.accent;
+  sprite.forEach((line,i)=>ctx.fillText(line,0,i*14-28));
+  if (cat.state!=='hit') { ctx.fillStyle='#fff'; const eye=Math.sin(frameCount*0.1); ctx.fillText('●',-6+eye,-18); ctx.fillText('●',6+eye,-18); }
+  ctx.shadowBlur=0; ctx.restore();
+}
+
+// ============= RENDER =============
+function render() {
+  ctx.clearRect(0,0,CONFIG.canvasWidth,CONFIG.canvasHeight);
+  drawBackground();
+  drawPipes();
+  drawParticles();
+  drawCat();
+  if (gameState==='paused') { ctx.fillStyle='rgba(13,13,13,0.8)'; ctx.fillRect(0,0,CONFIG.canvasWidth,CONFIG.canvasHeight); ctx.fillStyle='#ffd700'; ctx.font='bold 48px monospace'; ctx.textAlign='center'; ctx.fillText('PAUSED',CONFIG.canvasWidth/2,CONFIG.canvasHeight/2); ctx.font='16px monospace'; ctx.fillStyle='#9aa39a'; ctx.fillText('Press P to resume',CONFIG.canvasWidth/2,CONFIG.canvasHeight/2+50); }
+}
+
+function checkLevelComplete() { if (score >= LEVELS[currentLevel].target) levelComplete(); }
+
+// ============= MAIN LOOP =============
+function gameLoop(time) {
+  frameCount++;
+  if (lastTime) { const dt = time - lastTime; fps = 1000/dt; frameTimes.push(fps); if (frameTimes.length>60) frameTimes.shift(); }
+  lastTime = time;
+  if (gameState==='playing') { updateCat(); updatePipes(); updateParticles(); checkLevelComplete(); }
+  render();
+  if (saveData.settings.showFPS) { const avg = frameTimes.reduce((a,b)=>a+b,0)/frameTimes.length; fpsCounter.textContent = `${Math.round(avg)} FPS`; }
+  requestAnimationFrame(gameLoop);
+}
+
+// ============= LEVEL GRID =============
+function renderLevelGrid() {
+  const grid = document.getElementById('level-grid');
+  grid.innerHTML = '';
+  LEVELS.forEach((level,i) => {
+    const card = document.createElement('div');
+    card.className = 'level-card';
+    const unlocked = i+1 <= saveData.unlockedLevel;
+    const completed = (saveData.levelScores[i+1]||0) > 0;
+    if (unlocked) card.classList.add('unlocked'); else card.classList.add('locked');
+    if (completed) card.classList.add('completed');
+    card.innerHTML = `<div class="level-num">${i+1}</div><div class="level-name">${level.name}</div>${completed?`<div class="level-best">BEST: ${saveData.levelScores[i+1]}</div>`:''}`;
+    card.onclick = () => { if (unlocked) { hideAllScreens(); currentLevel=i; score=0; lives=3; initLevel(); gameState='playing'; showLevelTransition(); } };
+    grid.appendChild(card);
+  });
+}
+
+// ============= SHARE =============
+function generateShareURL() { const p=new URLSearchParams({score,level:currentLevel+1,lives,challenge:'1'}); return `${location.origin}${location.pathname}?${p.toString()}`; }
+async function copyShareLink() { try{await navigator.clipboard.writeText(generateShareURL()); showToast('Link copied!');}catch{prompt('Copy:',generateShareURL());} }
+async function nativeShare() { if(navigator.share){try{await navigator.share({title:'cookie',text:`I scored ${score} on Level ${currentLevel+1}!`,url:generateShareURL()});}catch{}}else{copyShareLink();} }
+function openShareModal() { document.getElementById('share-url').textContent = generateShareURL(); shareModal.classList.add('visible'); }
+
+// ============= LEVEL GRID =============
+function renderLevelGrid() {
+  const grid = document.getElementById('level-grid');
+  grid.innerHTML = '';
+  LEVELS.forEach((level,i) => {
+    const card = document.createElement('div');
+    card.className = 'level-card';
+    const unlocked = i+1 <= saveData.unlockedLevel;
+    const completed = (saveData.levelScores[i+1]||0) > 0;
+    if (unlocked) card.classList.add('unlocked'); else card.classList.add('locked');
+    if (completed) card.classList.add('completed');
+    card.innerHTML = `<div class="level-num">${i+1}</div><div class="level-name">${level.name}</div>${completed?`<div class="level-best">BEST: ${saveData.levelScores[i+1]}</div>`:''}`;
+    card.onclick = () => { if (unlocked) { hideAllScreens(); currentLevel=i; score=0; lives=3; initLevel(); gameState='playing'; showLevelTransition(); } };
+    grid.appendChild(card);
+  });
+}
+
+// ============= SHARE =============
+function generateShareURL() { const p=new URLSearchParams({score,level:currentLevel+1,lives,challenge:'1'}); return `${location.origin}${location.pathname}?${p.toString()}`; }
+async function copyShareLink() { try{await navigator.clipboard.writeText(generateShareURL()); showToast('Link copied!');}catch{prompt('Copy:',generateShareURL());} }
+async function nativeShare() { if(navigator.share){try{await navigator.share({title:'cookie',text:`I scored ${score} on Level ${currentLevel+1}!`,url:generateShareURL()});}catch{}}else{copyShareLink();} }
+function openShareModal() { document.getElementById('share-url').textContent = generateShareURL(); shareModal.classList.add('visible'); }
+
+// ============= RENDER LEVEL GRID =============
+function renderLevelGrid() { /* defined above */ }
+
+// ============= START =============
+init();
+</script>
+</body>
+</html>
