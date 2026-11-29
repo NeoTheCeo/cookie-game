@@ -840,22 +840,32 @@ function loadSave() {
 }
 function saveGame(data) { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }
 
-let saveData = loadSave();
-
 // ============= AUDIO SYSTEM =============
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-let audioEnabled = saveData.settings.sound;
+let audioCtx = null;
+let audioEnabled = true;
+function initAudio() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return true;
+  } catch (e) {
+    console.warn('AudioContext failed:', e);
+    return false;
+  }
+}
+let audioEnabled = true;
 function playTone(freq, duration, type='sine', volume=0.1) {
-  if (!audioEnabled) return;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  gain.gain.value = volume;
-  osc.connect(gain).connect(audioCtx.destination);
-  osc.start();
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-  osc.stop(audioCtx.currentTime + duration);
+  if (!audioEnabled || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = volume;
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) { console.warn('playTone failed:', e); }
 }
 function playFlap() { playTone(520, 0.08, 'triangle', 0.08); }
 function playScore() { playTone(880, 0.1, 'sine', 0.1); playTone(1320, 0.1, 'sine', 0.08); }
@@ -865,7 +875,7 @@ function playGameOver() { [330,260,200].forEach((f,i)=>setTimeout(()=>playTone(f
 function playFlapSound() { playTone(440, 0.05, 'triangle', 0.06); }
 
 // ============= HAPTIC =============
-let hapticEnabled = saveData.settings.haptic;
+let hapticEnabled = true;
 function vibrate(pattern) { if (hapticEnabled && navigator.vibrate) navigator.vibrate(pattern); }
 
 // ============= SHARE =============
@@ -960,7 +970,13 @@ let deferredPrompt = null;
 
 // ============= INIT =============
 function init() {
-  const dpr = window.devicePixelRatio || 1;
+  // Load saveData with error handling
+  try {
+    saveData = loadSave();
+  } catch (e) {
+    console.warn('Failed to load save data:', e);
+    saveData = {highScore:0,unlockedLevel:1,levelScores:{},settings:{sound:true,haptic:true,reducedMotion:false,highContrast:false,showFPS:false},seenTutorial:false,totalPlayTime:0,gamesPlayed:0};
+  }
   
   // Initialize all DOM elements after DOM is ready
   canvas = document.getElementById('game-canvas');
@@ -1000,6 +1016,11 @@ function init() {
   canvas.style.height = CONFIG.canvasHeight + 'px';
   ctx.scale(dpr, dpr);
   
+  // Initialize audio system
+  initAudio();
+  audioEnabled = saveData.settings.sound;
+  hapticEnabled = saveData.settings.haptic;
+  
   generateBackgroundElements();
   // Initialize buttons after DOM is ready
   buttons = {
@@ -1012,45 +1033,45 @@ function init() {
     nextLevel: document.getElementById('next-level-btn'),
     levelMenu: document.getElementById('level-menu-btn'),
     levelSelectBtn: document.getElementById('level-select-btn'),
-    settingsBtn: document.getElementById('settings-btn'),
-    levelBack: document.getElementById('level-back-btn'),
-    settingsBack: document.getElementById('settings-back-btn'),
-    nextLevel: document.getElementById('next-level-btn'),
-    levelMenu: document.getElementById('level-menu-btn'),
-    retry: document.getElementById('retry-btn'),
-    share: document.getElementById('share-btn'),
-    shareClose: document.getElementById('share-close-btn'),
-    copyLink: document.getElementById('copy-link-btn'),
-    shareNative: document.getElementById('share-native-btn'),
-    install: document.getElementById('install-btn'),
-    installDismiss: document.getElementById('install-dismiss'),
-    tutorialNext: document.getElementById('tutorial-next'),
-    tutorialSkip: document.getElementById('tutorial-skip'),
-    tutorialStart: document.getElementById('tutorial-start'),
-    continueBtn: document.getElementById('continue-btn'),
-    nextLevelBtn: document.getElementById('next-level-btn'),
-    levelMenuBtn: document.getElementById('level-menu-btn'),
-    retryBtn: document.getElementById('retry-btn'),
-    menuBtn: document.getElementById('menu-btn'),
-    shareBtn: document.getElementById('share-btn'),
-    levelSelectBtn: document.getElementById('level-select-btn'),
-    settingsBtn: document.getElementById('settings-btn'),
-    levelBackBtn: document.getElementById('level-back-btn'),
-    settingsBackBtn: document.getElementById('settings-back-btn'),
-    soundToggle: document.getElementById('sound-toggle'),
-    hapticToggle: document.getElementById('haptic-toggle'),
-    reducedMotionToggle: document.getElementById('reduced-motion-toggle'),
-    highContrastToggle: document.getElementById('high-contrast-toggle'),
-    fpsToggle: document.getElementById('fps-toggle'),
-    resetBtn: document.getElementById('reset-btn'),
-    installBtn: document.getElementById('install-btn'),
-    installDismiss: document.getElementById('install-dismiss'),
-    copyLinkBtn: document.getElementById('copy-link-btn'),
-    shareNativeBtn: document.getElementById('share-native-btn'),
-    shareCloseBtn: document.getElementById('share-close-btn'),
-    tutorialNext: document.getElementById('tutorial-next'),
-    tutorialSkip: document.getElementById('tutorial-skip'),
-    tutorialStart: document.getElementById('tutorial-start')
+    settingsBtn: document.get_elementById('settings-btn'),
+    levelBack: document.get_elementById('level-back-btn'),
+    settingsBack: document.get_elementById('settings-back-btn'),
+    nextLevel: document.get_elementById('next-level-btn'),
+    levelMenu: document.get_elementById('level-menu-btn'),
+    retry: document.get_elementById('retry-btn'),
+    share: document.get_elementById('share-btn'),
+    shareClose: document.get_elementById('share-close-btn'),
+    copyLink: document.get_elementById('copy-link-btn'),
+    shareNative: document.get_elementById('share-native-btn'),
+    install: document.get_elementById('install-btn'),
+    installDismiss: document.get_elementById('install-dismiss'),
+    tutorialNext: document.get_elementById('tutorial-next'),
+    tutorialSkip: document.get_elementById('tutorial-skip'),
+    tutorialStart: document.get_elementById('tutorial-start'),
+    continueBtn: document.get_elementById('continue-btn'),
+    nextLevelBtn: document.get_elementById('next-level-btn'),
+    levelMenuBtn: document.get_elementById('level-menu-btn'),
+    retryBtn: document.get_elementById('retry-btn'),
+    menuBtn: document.get_elementById('menu-btn'),
+    shareBtn: document.get_elementById('share-btn'),
+    levelSelectBtn: document.get_elementById('level-select-btn'),
+    settingsBtn: document.get_elementById('settings-btn'),
+    levelBackBtn: document.get_elementById('level-back-btn'),
+    settingsBackBtn: document.get_elementById('settings-back-btn'),
+    soundToggle: document.get_elementById('sound-toggle'),
+    hapticToggle: document.get_elementById('haptic-toggle'),
+    reducedMotionToggle: document.get_elementById('reduced-motion-toggle'),
+    highContrastToggle: document.get_elementById('high-contrast-toggle'),
+    fpsToggle: document.get_elementById('fps-toggle'),
+    resetBtn: document.get_elementById('reset-btn'),
+    installBtn: document.get_elementById('install-btn'),
+    installDismiss: document.get_elementById('install-dismiss'),
+    copyLinkBtn: document.get_elementById('copy-link-btn'),
+    shareNativeBtn: document.get_elementById('share-native-btn'),
+    shareCloseBtn: document.get_elementById('share-close-btn'),
+    tutorialNext: document.get_elementById('tutorial-next'),
+    tutorialSkip: document.get_elementById('tutorial-skip'),
+    tutorialStart: document.get_elementById('tutorial-start')
   };
   setupEventListeners();
   applySettings();
