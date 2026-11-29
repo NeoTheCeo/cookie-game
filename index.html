@@ -928,35 +928,14 @@ const CAT_SPRITES = {
 };
 
 // ============= DOM =============
-const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
-const startScreen = document.getElementById('start-screen');
-const gameOverScreen = document.getElementById('game-over');
-const levelCompleteScreen = document.getElementById('level-complete');
-const levelTransition = document.getElementById('level-transition');
-const levelSelectScreen = document.getElementById('level-select');
-const settingsScreen = document.getElementById('settings-screen');
-const tutorialScreen = document.getElementById('tutorial');
-const shareModal = document.getElementById('share-modal');
-const installPrompt = document.getElementById('install-prompt');
-const transitionLevel = document.getElementById('transition-level');
-const transitionSubtitle = document.getElementById('transition-subtitle');
-const finalScore = document.getElementById('final-score');
-const finalLevel = document.getElementById('final-level');
-const bestScoreEl = document.getElementById('best-score');
-const hudLevel = document.getElementById('hud-level');
-const hudLives = document.getElementById('hud-lives');
-const hudScore = document.getElementById('hud-score');
-const levelNameEl = document.getElementById('level-name');
-const levelScoreEl = document.getElementById('level-score');
-const levelBestEl = document.getElementById('level-best');
-const finalScoreEl = document.getElementById('final-score');
-const finalLevelEl = document.getElementById('final-level');
-const levelScoreDisplay = document.getElementById('level-score');
-const levelBestDisplay = document.getElementById('level-best');
-const startCat = document.getElementById('start-cat');
-const fpsCounter = document.getElementById('fps-counter');
-const installPromptEl = document.getElementById('install-prompt');
+// Will be initialized in init()
+let canvas, ctx;
+let startScreen, gameOverScreen, levelCompleteScreen, levelTransition;
+let levelSelectScreen, settingsScreen, tutorialScreen, shareModal, installPrompt;
+let transitionLevel, transitionSubtitle, finalScore, finalLevel, bestScoreEl;
+let hudLevel, hudLives, hudScore, levelNameEl, levelScoreEl, levelBestEl;
+let finalScoreEl, finalLevelEl, levelScoreDisplay, levelBestDisplay;
+let startCat, fpsCounter, installPromptEl;
 
 // Buttons (will be initialized in init())
 let buttons = {};
@@ -981,6 +960,39 @@ let deferredPrompt = null;
 
 // ============= INIT =============
 function init() {
+  const dpr = window.devicePixelRatio || 1;
+  
+  // Initialize all DOM elements after DOM is ready
+  canvas = document.getElementById('game-canvas');
+  ctx = canvas.getContext('2d');
+  startScreen = document.getElementById('start-screen');
+  gameOverScreen = document.getElementById('game-over');
+  levelCompleteScreen = document.getElementById('level-complete');
+  levelTransition = document.getElementById('level-transition');
+  levelSelectScreen = document.getElementById('level-select');
+  settingsScreen = document.getElementById('settings-screen');
+  tutorialScreen = document.getElementById('tutorial');
+  shareModal = document.getElementById('share-modal');
+  installPrompt = document.getElementById('install-prompt');
+  transitionLevel = document.getElementById('transition-level');
+  transitionSubtitle = document.getElementById('transition-subtitle');
+  finalScore = document.getElementById('final-score');
+  finalLevel = document.getElementById('final-level');
+  bestScoreEl = document.getElementById('best-score');
+  hudLevel = document.getElementById('hud-level');
+  hudLives = document.getElementById('hud-lives');
+  hudScore = document.getElementById('hud-score');
+  levelNameEl = document.getElementById('level-name');
+  levelScoreEl = document.getElementById('level-score');
+  levelBestEl = document.getElementById('level-best');
+  finalScoreEl = document.getElementById('final-score');
+  finalLevelEl = document.getElementById('final-level');
+  levelScoreDisplay = document.getElementById('level-score');
+  levelBestDisplay = document.getElementById('level-best');
+  startCat = document.getElementById('start-cat');
+  fpsCounter = document.getElementById('fps-counter');
+  installPromptEl = document.getElementById('install-prompt');
+  
   const dpr = window.devicePixelRatio || 1;
   canvas.width = CONFIG.canvasWidth * dpr;
   canvas.height = CONFIG.canvasHeight * dpr;
