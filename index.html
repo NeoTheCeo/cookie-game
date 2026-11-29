@@ -958,57 +958,8 @@ const startCat = document.getElementById('start-cat');
 const fpsCounter = document.getElementById('fps-counter');
 const installPromptEl = document.getElementById('install-prompt');
 
-// Buttons
-const buttons = {
-  start: document.getElementById('start-btn'),
-  continue: document.getElementById('continue-btn'),
-  levelSelect: document.getElementById('level-select-btn'),
-  settings: document.getElementById('settings-btn'),
-  retry: document.getElementById('retry-btn'),
-  menu: document.getElementById('menu-btn'),
-  nextLevel: document.getElementById('next-level-btn'),
-  levelMenu: document.getElementById('level-menu-btn'),
-  levelSelectBtn: document.getElementById('level-select-btn'),
-  settingsBtn: document.getElementById('settings-btn'),
-  levelBack: document.getElementById('level-back-btn'),
-  settingsBack: document.getElementById('settings-back-btn'),
-  nextLevel: document.getElementById('next-level-btn'),
-  levelMenu: document.getElementById('level-menu-btn'),
-  retry: document.getElementById('retry-btn'),
-  share: document.getElementById('share-btn'),
-  shareClose: document.getElementById('share-close-btn'),
-  copyLink: document.getElementById('copy-link-btn'),
-  shareNative: document.getElementById('share-native-btn'),
-  install: document.getElementById('install-btn'),
-  installDismiss: document.getElementById('install-dismiss'),
-  tutorialNext: document.getElementById('tutorial-next'),
-  tutorialSkip: document.getElementById('tutorial-skip'),
-  tutorialStart: document.getElementById('tutorial-start'),
-  continueBtn: document.getElementById('continue-btn'),
-  nextLevelBtn: document.getElementById('next-level-btn'),
-  levelMenuBtn: document.getElementById('level-menu-btn'),
-  retryBtn: document.getElementById('retry-btn'),
-  menuBtn: document.getElementById('menu-btn'),
-  shareBtn: document.getElementById('share-btn'),
-  levelSelectBtn: document.getElementById('level-select-btn'),
-  settingsBtn: document.getElementById('settings-btn'),
-  levelBackBtn: document.getElementById('level-back-btn'),
-  settingsBackBtn: document.getElementById('settings-back-btn'),
-  soundToggle: document.getElementById('sound-toggle'),
-  hapticToggle: document.getElementById('haptic-toggle'),
-  reducedMotionToggle: document.getElementById('reduced-motion-toggle'),
-  highContrastToggle: document.getElementById('high-contrast-toggle'),
-  fpsToggle: document.getElementById('fps-toggle'),
-  resetBtn: document.getElementById('reset-btn'),
-  installBtn: document.getElementById('install-btn'),
-  installDismiss: document.getElementById('install-dismiss'),
-  copyLinkBtn: document.getElementById('copy-link-btn'),
-  shareNativeBtn: document.getElementById('share-native-btn'),
-  shareCloseBtn: document.getElementById('share-close-btn'),
-  tutorialNext: document.getElementById('tutorial-next'),
-  tutorialSkip: document.getElementById('tutorial-skip'),
-  tutorialStart: document.get_elementById('tutorial-start')
-};
+// Buttons (will be initialized in init())
+let buttons = {};
 
 // ============= GAME STATE =============
 let gameState = 'start';
@@ -1038,6 +989,57 @@ function init() {
   ctx.scale(dpr, dpr);
   
   generateBackgroundElements();
+  // Initialize buttons after DOM is ready
+  buttons = {
+    start: document.getElementById('start-btn'),
+    continue: document.getElementById('continue-btn'),
+    levelSelect: document.getElementById('level-select-btn'),
+    settings: document.getElementById('settings-btn'),
+    retry: document.getElementById('retry-btn'),
+    menu: document.getElementById('menu-btn'),
+    nextLevel: document.getElementById('next-level-btn'),
+    levelMenu: document.getElementById('level-menu-btn'),
+    levelSelectBtn: document.getElementById('level-select-btn'),
+    settingsBtn: document.getElementById('settings-btn'),
+    levelBack: document.getElementById('level-back-btn'),
+    settingsBack: document.getElementById('settings-back-btn'),
+    nextLevel: document.getElementById('next-level-btn'),
+    levelMenu: document.getElementById('level-menu-btn'),
+    retry: document.getElementById('retry-btn'),
+    share: document.getElementById('share-btn'),
+    shareClose: document.getElementById('share-close-btn'),
+    copyLink: document.getElementById('copy-link-btn'),
+    shareNative: document.getElementById('share-native-btn'),
+    install: document.getElementById('install-btn'),
+    installDismiss: document.getElementById('install-dismiss'),
+    tutorialNext: document.getElementById('tutorial-next'),
+    tutorialSkip: document.getElementById('tutorial-skip'),
+    tutorialStart: document.getElementById('tutorial-start'),
+    continueBtn: document.getElementById('continue-btn'),
+    nextLevelBtn: document.getElementById('next-level-btn'),
+    levelMenuBtn: document.getElementById('level-menu-btn'),
+    retryBtn: document.getElementById('retry-btn'),
+    menuBtn: document.getElementById('menu-btn'),
+    shareBtn: document.getElementById('share-btn'),
+    levelSelectBtn: document.getElementById('level-select-btn'),
+    settingsBtn: document.getElementById('settings-btn'),
+    levelBackBtn: document.getElementById('level-back-btn'),
+    settingsBackBtn: document.getElementById('settings-back-btn'),
+    soundToggle: document.getElementById('sound-toggle'),
+    hapticToggle: document.getElementById('haptic-toggle'),
+    reducedMotionToggle: document.getElementById('reduced-motion-toggle'),
+    highContrastToggle: document.getElementById('high-contrast-toggle'),
+    fpsToggle: document.getElementById('fps-toggle'),
+    resetBtn: document.getElementById('reset-btn'),
+    installBtn: document.getElementById('install-btn'),
+    installDismiss: document.getElementById('install-dismiss'),
+    copyLinkBtn: document.getElementById('copy-link-btn'),
+    shareNativeBtn: document.getElementById('share-native-btn'),
+    shareCloseBtn: document.getElementById('share-close-btn'),
+    tutorialNext: document.getElementById('tutorial-next'),
+    tutorialSkip: document.getElementById('tutorial-skip'),
+    tutorialStart: document.getElementById('tutorial-start')
+  };
   setupEventListeners();
   applySettings();
   loadStartCat();
